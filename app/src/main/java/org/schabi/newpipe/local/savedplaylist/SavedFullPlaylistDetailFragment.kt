@@ -188,7 +188,7 @@ class SavedFullPlaylistDetailFragment : BaseFragment() {
         if (background) {
             NavigationHelper.playOnBackgroundPlayer(ctx, queue, false)
         } else {
-            NavigationHelper.playOnMainPlayer(ctx, queue)
+            activity?.let { NavigationHelper.playOnMainPlayer(it, queue) }
         }
     }
 
