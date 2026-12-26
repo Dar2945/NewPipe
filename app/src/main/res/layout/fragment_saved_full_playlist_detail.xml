@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp">
+
+        <org.schabi.newpipe.views.NewPipeTextView
+            android:id="@+id/playlistTitleView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="?android:attr/textAppearanceLarge"
+            android:textStyle="bold"
+            tools:text="My Full Playlist" />
+
+        <org.schabi.newpipe.views.NewPipeTextView
+            android:id="@+id/playlistMetaView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            tools:text="Channel • 482 videos • ⏱ 28:14:09 • Synced just now" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/btnShuffleBackground"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/playlist_ctrl_height"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center">
+
+                <org.schabi.newpipe.views.NewPipeTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:drawablePadding="4dp"
+                    android:gravity="center_vertical"
+                    android:text="@string/saved_playlist_shuffle_bg"
+                    android:textColor="?attr/colorAccent"
+                    android:textSize="@dimen/channel_rss_title_size"
+                    android:textStyle="bold"
+                    app:drawableStartCompat="@drawable/ic_shuffle"
+                    app:drawableTint="?attr/colorAccent" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:layout_marginTop="@dimen/playlist_ctrl_separator_margin"
+                android:layout_marginBottom="@dimen/playlist_ctrl_separator_margin"
+                android:background="?attr/colorAccent" />
+
+            <LinearLayout
+                android:id="@+id/btnPlayBackground"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/playlist_ctrl_height"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center">
+
+                <org.schabi.newpipe.views.NewPipeTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:drawablePadding="4dp"
+                    android:gravity="center_vertical"
+                    android:text="@string/saved_playlist_play_bg"
+                    android:textColor="?attr/colorAccent"
+                    android:textSize="@dimen/channel_rss_title_size"
+                    app:drawableStartCompat="@drawable/ic_headset"
+                    app:drawableTint="?attr/colorAccent" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:layout_marginTop="@dimen/playlist_ctrl_separator_margin"
+                android:layout_marginBottom="@dimen/playlist_ctrl_separator_margin"
+                android:background="?attr/colorAccent" />
+
+            <LinearLayout
+                android:id="@+id/btnPlayMain"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/playlist_ctrl_height"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center">
+
+                <org.schabi.newpipe.views.NewPipeTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:drawablePadding="4dp"
+                    android:gravity="center_vertical"
+                    android:text="@string/play_all"
+                    android:textColor="?attr/colorAccent"
+                    android:textSize="@dimen/channel_rss_title_size"
+                    app:drawableStartCompat="@drawable/ic_playlist_play"
+                    app:drawableTint="?attr/colorAccent" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?android:attr/listDivider" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/streamsRecyclerView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="vertical"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        tools:listitem="@layout/list_stream_mini_item" />
+
+</LinearLayout>

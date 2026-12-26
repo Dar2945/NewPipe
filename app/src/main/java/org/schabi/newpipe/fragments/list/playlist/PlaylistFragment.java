@@ -14,9 +14,11 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.content.res.AppCompatResources;
 
 import com.google.android.material.shape.CornerFamily;
@@ -45,6 +47,7 @@ import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
 import org.schabi.newpipe.info_list.dialog.StreamDialogDefaultEntry;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
+import org.schabi.newpipe.local.savedplaylist.SavedFullPlaylistManager;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.util.ExtractorHelper;
@@ -86,6 +89,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
     private PlaylistControlBinding playlistControlBinding;
 
     private MenuItem playlistBookmarkButton;
+    private MenuItem playlistSaveFullButton;
 
     private long streamCount;
     private long playlistOverallDurationSeconds;
@@ -178,6 +182,8 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
 
         playlistBookmarkButton = menu.findItem(R.id.menu_item_bookmark);
         updateBookmarkButtons();
+        playlistSaveFullButton = menu.findItem(R.id.menu_item_save_full_playlist);
+        updateSaveFullPlaylistButton();
     }
 
     @Override
@@ -252,6 +258,10 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                         dialog -> dialog.show(getFM(), TAG)
                 ));
             }
+        } else if (itemId == R.id.menu_item_save_full_playlist) {
+            fetchAllAndSavePlaylist(false);
+        } else if (itemId == R.id.menu_item_shuffle_all_bg) {
+            fetchAllAndSavePlaylist(true);
         } else {
             return super.onOptionsItemSelected(item);
         }
@@ -379,7 +389,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         return new PlaylistPlayQueue(
                 currentInfo.getServiceId(),
                 currentInfo.getUrl(),
-                currentInfo.getNextPage(),
+                currentNextPage,
                 infoItems,
                 index
         );
@@ -488,6 +498,91 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
 
         playlistBookmarkButton.setIcon(drawable);
         playlistBookmarkButton.setTitle(titleRes);
+    }
+
+    private void updateSaveFullPlaylistButton() {
+        if (playlistSaveFullButton == null || getContext() == null) {
+            return;
+        }
+        final boolean alreadySaved = SavedFullPlaylistManager.isSaved(
+                requireContext(), serviceId, url);
+        playlistSaveFullButton.setTitle(alreadySaved
+                ? R.string.sync_saved_full_playlist : R.string.save_full_playlist);
+    }
+
+    private void fetchAllAndSavePlaylist(final boolean shuffleInBackground) {
+        final Context context = getContext();
+        if (context == null) {
+            return;
+        }
+
+        final Disposable[] fetchHolder = new Disposable[1];
+        final AlertDialog progressDialog = new AlertDialog.Builder(context)
+                .setTitle(R.string.saved_playlist_fetching_title)
+                .setMessage(getString(R.string.saved_playlist_fetching_progress, 0))
+                .setCancelable(true)
+                .setNegativeButton(R.string.cancel, (dialog, which) -> {
+                    if (fetchHolder[0] != null) {
+                        fetchHolder[0].dispose();
+                    }
+                    dialog.dismiss();
+                })
+                .setOnCancelListener(dialog -> {
+                    if (fetchHolder[0] != null) {
+                        fetchHolder[0].dispose();
+                    }
+                })
+                .create();
+        progressDialog.show();
+
+        final Disposable disposable = SavedFullPlaylistManager.fetchAndSave(
+                        context,
+                        serviceId,
+                        url,
+                        (loaded, expectedTotal) -> {
+                            if (!isAdded() || !progressDialog.isShowing()) {
+                                return;
+                            }
+                            final String msg = expectedTotal > 0L
+                                    ? getString(R.string.saved_playlist_fetching_progress_total,
+                                            loaded, expectedTotal)
+                                    : getString(R.string.saved_playlist_fetching_progress, loaded);
+                            progressDialog.setMessage(msg);
+                        })
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                        saved -> {
+                            if (progressDialog.isShowing()) {
+                                progressDialog.dismiss();
+                            }
+                            if (!isAdded()) {
+                                return;
+                            }
+                            updateSaveFullPlaylistButton();
+                            Toast.makeText(
+                                    context,
+                                    getString(R.string.saved_playlist_saved_toast,
+                                            saved.getStreamCount()),
+                                    Toast.LENGTH_SHORT
+                            ).show();
+                            if (shuffleInBackground && saved.getStreamCount() > 0) {
+                                final PlayQueue shuffledQueue =
+                                        SavedFullPlaylistManager.buildShuffledPlayQueue(saved);
+                                NavigationHelper.playOnBackgroundPlayer(
+                                        context, shuffledQueue, false);
+                            }
+                        },
+                        throwable -> {
+                            if (progressDialog.isShowing()) {
+                                progressDialog.dismiss();
+                            }
+                            if (isAdded()) {
+                                ErrorUtil.showUiErrorSnackbar(
+                                        this, "Saving full playlist", throwable);
+                            }
+                        });
+        fetchHolder[0] = disposable;
+        disposables.add(disposable);
     }
 
     private void setStreamCountAndOverallDuration(final List<StreamInfoItem> list,

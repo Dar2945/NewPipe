@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/itemRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="8dp">
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:id="@+id/itemThumbnailView"
+            android:layout_width="96dp"
+            android:layout_height="54dp"
+            android:layout_alignParentStart="true"
+            android:layout_alignParentTop="true"
+            android:layout_marginEnd="12dp"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:src="@drawable/placeholder_thumbnail_playlist" />
+
+        <org.schabi.newpipe.views.NewPipeTextView
+            android:id="@+id/itemStreamCountView"
+            android:layout_width="46dp"
+            android:layout_height="match_parent"
+            android:layout_alignTop="@id/itemThumbnailView"
+            android:layout_alignEnd="@id/itemThumbnailView"
+            android:layout_alignBottom="@id/itemThumbnailView"
+            android:background="@color/playlist_stream_count_background_color"
+            android:gravity="center"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:textColor="@color/duration_text_color"
+            android:textSize="@dimen/video_item_search_duration_text_size"
+            android:textStyle="bold"
+            app:drawableTint="@color/duration_text_color"
+            app:drawableTopCompat="@drawable/ic_playlist_play"
+            tools:text="482" />
+
+        <org.schabi.newpipe.views.NewPipeTextView
+            android:id="@+id/itemTitleView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentTop="true"
+            android:layout_toEndOf="@id/itemThumbnailView"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="?android:attr/textAppearanceLarge"
+            android:textSize="@dimen/video_item_search_title_text_size"
+            tools:text="My Giant 500-Track Music Playlist" />
+
+        <org.schabi.newpipe.views.NewPipeTextView
+            android:id="@+id/itemSubtitleView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/itemTitleView"
+            android:layout_marginTop="2dp"
+            android:layout_toEndOf="@id/itemThumbnailView"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:textSize="@dimen/video_item_search_uploader_text_size"
+            tools:text="Channel • 482 videos • ⏱ 28:14:09" />
+
+    </RelativeLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/buttonShuffleBg"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <org.schabi.newpipe.views.NewPipeTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
+                android:text="@string/saved_playlist_shuffle_bg"
+                android:textColor="?attr/colorAccent"
+                android:textSize="@dimen/channel_rss_title_size"
+                android:textStyle="bold"
+                app:drawableStartCompat="@drawable/ic_shuffle"
+                app:drawableTint="?attr/colorAccent" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/buttonPlayBg"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <org.schabi.newpipe.views.NewPipeTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
+                android:text="@string/saved_playlist_play_bg"
+                android:textColor="?attr/colorAccent"
+                android:textSize="@dimen/channel_rss_title_size"
+                app:drawableStartCompat="@drawable/ic_headset"
+                app:drawableTint="?attr/colorAccent" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/buttonSync"
+            android:layout_width="40dp"
+            android:layout_height="38dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/saved_playlist_sync"
+            android:src="@drawable/ic_refresh"
+            app:tint="?attr/colorAccent" />
+
+        <ImageButton
+            android:id="@+id/buttonDelete"
+            android:layout_width="40dp"
+            android:layout_height="38dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/delete"
+            android:src="@drawable/ic_delete"
+            app:tint="?android:attr/textColorSecondary" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="6dp"
+        android:background="?android:attr/listDivider" />
+
+</LinearLayout>

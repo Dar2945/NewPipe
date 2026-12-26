@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_add_playlist_url"
+        android:icon="@drawable/ic_playlist_add"
+        android:title="@string/saved_playlist_add_url"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_sync_all_playlists"
+        android:icon="@drawable/ic_refresh"
+        android:title="@string/saved_playlist_sync_all"
+        app:showAsAction="ifRoom" />
+</menu>

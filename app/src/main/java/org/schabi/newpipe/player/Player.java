@@ -612,6 +612,11 @@ public final class Player implements PlaybackListener, Listener {
         final PlaybackParameters savedParameters = retrievePlaybackParametersFromPrefs(this);
         setPlaybackParameters(savedParameters.speed, savedParameters.pitch, playbackSkipSilence);
 
+        playQueue = null;
+        if (queue.isShuffled()) {
+            simpleExoPlayer.setShuffleModeEnabled(true);
+        }
+
         playQueue = queue;
         playQueue.init();
         reloadPlayQueueManager();
