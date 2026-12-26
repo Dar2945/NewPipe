@@ -26,7 +26,7 @@ object SavedFullPlaylistManager {
     private const val STORAGE_DIR_NAME = "saved_full_playlists"
     private const val PLAYLISTS_SUBDIR_NAME = "playlists"
     private const val INDEX_FILE_NAME = "index.json"
-    private const val MAX_PAGES = 250
+    private const val MAX_PAGES = 500
 
     private val lock = Any()
     private val json = Json {
@@ -257,9 +257,21 @@ object SavedFullPlaylistManager {
         }
     }
 
-    private fun buildPageSignature(page: Page): String {
+    internal fun buildPageSignature(page: Page): String {
         val idsPart = page.ids?.joinToString(",") ?: ""
-        return "${page.url.orEmpty()}|${page.id.orEmpty()}|$idsPart"
+        val cookiesPart = page.cookies?.entries
+            ?.sortedBy { it.key }
+            ?.joinToString(",") { "${it.key}=${it.value}" }
+            ?: ""
+        val bodyBytes = page.body
+        val bodyHash = if (bodyBytes != null && bodyBytes.isNotEmpty()) {
+            MessageDigest.getInstance("SHA-256")
+                .digest(bodyBytes)
+                .joinToString(separator = "") { "%02x".format(it) }
+        } else {
+            ""
+        }
+        return "${page.url.orEmpty()}|${page.id.orEmpty()}|$idsPart|$cookiesPart|$bodyHash"
     }
 
     private fun playlistFile(baseDir: File, id: String): File {

@@ -7,12 +7,14 @@ package org.schabi.newpipe.local.savedplaylist
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.schabi.newpipe.extractor.Page
 
 class SavedFullPlaylistManagerTest {
     @get:Rule
@@ -116,5 +118,34 @@ class SavedFullPlaylistManagerTest {
         assertEquals(350, queue.size())
         assertEquals("https://www.youtube.com/watch?v=vid_0", queue.streams[0].url)
         assertEquals("https://www.youtube.com/watch?v=vid_349", queue.streams[349].url)
+    }
+
+    @Test
+    fun pageSignatureDistinguishesYoutubeContinuationBodies() {
+        val browseUrl = "https://www.youtube.com/youtubei/v1/browse?prettyPrint=false"
+        val page2 = Page(
+            browseUrl,
+            "false",
+            """{"continuation":"token_page_2"}""".toByteArray(Charsets.UTF_8)
+        )
+        val page3 = Page(
+            browseUrl,
+            "false",
+            """{"continuation":"token_page_3"}""".toByteArray(Charsets.UTF_8)
+        )
+        val page2Duplicate = Page(
+            browseUrl,
+            "false",
+            """{"continuation":"token_page_2"}""".toByteArray(Charsets.UTF_8)
+        )
+
+        assertNotEquals(
+            SavedFullPlaylistManager.buildPageSignature(page2),
+            SavedFullPlaylistManager.buildPageSignature(page3)
+        )
+        assertEquals(
+            SavedFullPlaylistManager.buildPageSignature(page2),
+            SavedFullPlaylistManager.buildPageSignature(page2Duplicate)
+        )
     }
 }
