@@ -99,6 +99,7 @@ import org.schabi.newpipe.player.event.PlayerEventListener;
 import org.schabi.newpipe.player.event.PlayerServiceEventListener;
 import org.schabi.newpipe.player.helper.AudioReactor;
 import org.schabi.newpipe.player.helper.CustomRenderersFactory;
+import org.schabi.newpipe.player.helper.Http403RecoveryCoordinator;
 import org.schabi.newpipe.player.helper.LoadController;
 import org.schabi.newpipe.player.helper.PlayerDataSource;
 import org.schabi.newpipe.player.helper.PlayerHelper;
@@ -255,6 +256,11 @@ public final class Player implements PlaybackListener, Listener {
 
     @NonNull
     private final SerialDisposable progressUpdateDisposable = new SerialDisposable();
+    @NonNull
+    private final SerialDisposable http403RetryDisposable = new SerialDisposable();
+    @NonNull
+    private final Http403RecoveryCoordinator http403Coordinator =
+            new Http403RecoveryCoordinator();
     @NonNull
     private final CompositeDisposable databaseUpdateDisposable = new CompositeDisposable();
     @NonNull
@@ -606,6 +612,8 @@ public final class Player implements PlaybackListener, Listener {
     private void initPlayback(@NonNull final PlayQueue queue,
                               final boolean playOnReady) {
         destroyPlayer();
+        http403RetryDisposable.set(null);
+        http403Coordinator.reset();
         initPlayer(playOnReady);
         final boolean playbackSkipSilence = getPrefs().getBoolean(getContext().getString(
                 R.string.playback_skip_silence_key), getPlaybackSkipSilence());
@@ -688,6 +696,8 @@ public final class Player implements PlaybackListener, Listener {
         if (isProgressLoopRunning()) {
             stopProgressLoop();
         }
+        http403RetryDisposable.set(null);
+        http403Coordinator.reset();
         if (playQueue != null) {
             playQueue.dispose();
         }
@@ -1013,6 +1023,9 @@ public final class Player implements PlaybackListener, Listener {
                                   final int duration,
                                   final int bufferPercent) {
         if (isPrepared) {
+            final PlayQueueItem activeItem = playQueue != null ? playQueue.getItem() : null;
+            http403Coordinator.onPlaybackProgress(
+                    activeItem, currentProgress, isPlaying(), System.currentTimeMillis());
             UIs.call(ui -> ui.onUpdateProgress(currentProgress, duration, bufferPercent));
             notifyProgressUpdateToListeners(currentProgress, duration, bufferPercent);
         }
@@ -1572,8 +1585,16 @@ public final class Player implements PlaybackListener, Listener {
                 // switching to the buffering state
                 onBuffering();
                 break;
-            case ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
             case ERROR_CODE_IO_BAD_HTTP_STATUS:
+                if (Http403RecoveryCoordinator.isHttp403Error(error)) {
+                    isCatchableException = handleHttp403Error();
+                    break;
+                }
+                if (!exoPlayerIsNull() && playQueue != null) {
+                    playQueue.error();
+                }
+                break;
+            case ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
             case ERROR_CODE_IO_FILE_NOT_FOUND:
             case ERROR_CODE_IO_NO_PERMISSION:
             case ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED:
@@ -1608,6 +1629,79 @@ public final class Player implements PlaybackListener, Listener {
 
         if (fragmentListener != null) {
             fragmentListener.onPlayerError(error, isCatchableException);
+        }
+    }
+
+    private boolean handleHttp403Error() {
+        if (exoPlayerIsNull() || playQueue == null) {
+            return false;
+        }
+        final PlayQueueItem failingItem = playQueue.getItem();
+        if (failingItem == null) {
+            return false;
+        }
+
+        final int queueIndex = playQueue.getIndex();
+        final boolean matchesIndex = simpleExoPlayer.getCurrentMediaItemIndex() == queueIndex;
+        final Http403RecoveryCoordinator.RecoveryDecision decision =
+                http403Coordinator.onHttp403Error(
+                        failingItem,
+                        playQueue.size(),
+                        matchesIndex,
+                        simpleExoPlayer.getCurrentPosition(),
+                        simpleExoPlayer.getDuration());
+        Http403RecoveryCoordinator.evictStaleStreamCaches(playQueue);
+
+        switch (decision.getType()) {
+            case RETRY_SAME_TRACK:
+                final long retryResumePos = decision.getResumePositionMillis();
+                if (retryResumePos > 0) {
+                    playQueue.setRecovery(queueIndex, retryResumePos);
+                }
+                simpleExoPlayer.stop();
+                isPrepared = false;
+                changeState(STATE_BUFFERING);
+                http403RetryDisposable.set(Observable.timer(
+                                decision.getDelayMillis(), MILLISECONDS,
+                                AndroidSchedulers.mainThread())
+                        .subscribe(ignored -> {
+                            if (exoPlayerIsNull() || playQueue == null
+                                    || playQueue.getItem() != failingItem) {
+                                return;
+                            }
+                            if (retryResumePos > 0) {
+                                playQueue.setRecovery(playQueue.getIndex(), retryResumePos);
+                            }
+                            reloadPlayQueueManager();
+                        }));
+                return true;
+            case SKIP_TO_NEXT_TRACK:
+                simpleExoPlayer.stop();
+                isPrepared = false;
+                changeState(STATE_BUFFERING);
+                http403RetryDisposable.set(Observable.timer(
+                                decision.getDelayMillis(), MILLISECONDS,
+                                AndroidSchedulers.mainThread())
+                        .subscribe(ignored -> {
+                            if (exoPlayerIsNull() || playQueue == null
+                                    || playQueue.getItem() != failingItem) {
+                                return;
+                            }
+                            playQueue.error();
+                        }));
+                return true;
+            case GIVE_UP_AND_PAUSE:
+            default:
+                http403RetryDisposable.set(null);
+                final long pauseResumePos = decision.getResumePositionMillis();
+                if (pauseResumePos > 0) {
+                    playQueue.setRecovery(queueIndex, pauseResumePos);
+                }
+                simpleExoPlayer.setPlayWhenReady(false);
+                simpleExoPlayer.stop();
+                isPrepared = false;
+                changeState(STATE_PAUSED);
+                return false;
         }
     }
 
@@ -1730,8 +1824,11 @@ public final class Player implements PlaybackListener, Listener {
         }
         if (!exoPlayerIsNull()) {
             // prevent invalid positions when fast-forwarding/-rewinding
-            simpleExoPlayer.seekTo(MathUtils.clamp(positionMillis, 0,
-                    simpleExoPlayer.getDuration()));
+            final long clampedPos = MathUtils.clamp(positionMillis, 0,
+                    Math.max(simpleExoPlayer.getDuration(), 0));
+            simpleExoPlayer.seekTo(clampedPos);
+            http403Coordinator.onManualSeek(
+                    playQueue != null ? playQueue.getItem() : null, clampedPos);
         }
     }
 
