@@ -25,7 +25,13 @@
 > 5. **Automatic HTTP 403 Recovery with Exact-Timestamp Resume & Circuit Breaker:**
 >    - Added `Http403RecoveryCoordinator` in `Player`: on playback `HTTP 403`, clears stale `InfoCache` stream entries (current + pre-buffered next track) and YouTube DASH manifest caches, retries up to 2 times (`1.2s`, `2.5s`) while preserving the exact playback timestamp so recovered tracks resume right where they left off instead of restarting from `0:00`.
 >    - Quietly auto-skips to the next track if a single track stays blocked, with a 3-consecutive-track circuit breaker that pauses playback cleanly (preserving position) so temporary IP rate limits never cause runaway playlist skipping.
-> 6. **Side-by-Side Installation & License:**
+> 6. **Background Audio Battery Optimizations & YouTube-Only Lean Mode:**
+>    - Configured burst audio buffering in `LoadController` (30s min / 5 min max up to 24 MiB) so a full song downloads in a single burst instead of keeping cellular 4G+/LTE radios locked awake.
+>    - Slowed screen-off background audio progress ticks from 1s to 5s, skipped invisible UI redraws when the screen is off, throttled periodic SQLite progress writes from every 1s to every 30s (screen off) / 15s (screen on) while still saving immediately on pause/stop/error, and reduced `MediaSourceManager` near-end polling from 2s to 10s.
+>    - Trimmed unused services (`SoundCloud`, `media.ccc.de`, `PeerTube`/`Framatube`, `Bandcamp`) from the drawer & settings UI and disabled background official update polling (`NewVersionWorker`).
+> 7. **Main Page Tab Option (`Content of main page`):**
+>    - Added **Saved Full Playlists** (`tab_id = 10`) to **Settings → Content → Content of main page** so it can be placed as the very first tab on launch.
+> 8. **Side-by-Side Installation & License:**
 >    - Continuous builds use a separate package suffix so they install alongside official NewPipe without overwriting existing app data.
 >    - All modifications remain free and open-source under **GNU GPLv3 or later** ([LICENSE](LICENSE)).
 

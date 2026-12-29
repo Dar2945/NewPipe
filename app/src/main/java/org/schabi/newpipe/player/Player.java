@@ -55,6 +55,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
+import android.os.SystemClock;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -176,6 +177,9 @@ public final class Player implements PlaybackListener, Listener {
 
     public static final int PLAY_PREV_ACTIVATION_LIMIT_MILLIS = 5000; // 5 seconds
     public static final int PROGRESS_LOOP_INTERVAL_MILLIS = 1000; // 1 second
+    private static final int BG_SCREEN_OFF_PROGRESS_INTERVAL_MILLIS = 5000; // 5 seconds
+    private static final long DB_SAVE_INTERVAL_SCREEN_ON_MILLIS = 15000L;
+    private static final long DB_SAVE_INTERVAL_SCREEN_OFF_MILLIS = 30000L;
 
     /*//////////////////////////////////////////////////////////////////////////
     // Other constants
@@ -278,6 +282,7 @@ public final class Player implements PlaybackListener, Listener {
     private final HistoryRecordManager recordManager;
 
     private boolean screenOn = true;
+    private long lastPeriodicDbSaveRealtimeMillis = 0L;
 
     /*//////////////////////////////////////////////////////////////////////////
     // Constructor
@@ -614,6 +619,7 @@ public final class Player implements PlaybackListener, Listener {
         destroyPlayer();
         http403RetryDisposable.set(null);
         http403Coordinator.reset();
+        lastPeriodicDbSaveRealtimeMillis = 0L;
         initPlayer(playOnReady);
         final boolean playbackSkipSilence = getPrefs().getBoolean(getContext().getString(
                 R.string.playback_skip_silence_key), getPlaybackSkipSilence());
@@ -698,6 +704,7 @@ public final class Player implements PlaybackListener, Listener {
         }
         http403RetryDisposable.set(null);
         http403Coordinator.reset();
+        lastPeriodicDbSaveRealtimeMillis = 0L;
         if (playQueue != null) {
             playQueue.dispose();
         }
@@ -865,9 +872,16 @@ public final class Player implements PlaybackListener, Listener {
                 break;
             case Intent.ACTION_SCREEN_OFF:
                 screenOn = false;
+                if (isProgressLoopRunning()) {
+                    startProgressLoop();
+                }
                 break;
             case Intent.ACTION_SCREEN_ON:
                 screenOn = true;
+                if (isProgressLoopRunning()) {
+                    startProgressLoop();
+                    triggerProgressUpdate();
+                }
                 break;
             case Intent.ACTION_CONFIGURATION_CHANGED:
                 if (DEBUG) {
@@ -1026,8 +1040,11 @@ public final class Player implements PlaybackListener, Listener {
             final PlayQueueItem activeItem = playQueue != null ? playQueue.getItem() : null;
             http403Coordinator.onPlaybackProgress(
                     activeItem, currentProgress, isPlaying(), System.currentTimeMillis());
-            UIs.call(ui -> ui.onUpdateProgress(currentProgress, duration, bufferPercent));
-            notifyProgressUpdateToListeners(currentProgress, duration, bufferPercent);
+            if (screenOn || !audioPlayerSelected()
+                    || fragmentListener != null || activityListener != null) {
+                UIs.call(ui -> ui.onUpdateProgress(currentProgress, duration, bufferPercent));
+                notifyProgressUpdateToListeners(currentProgress, duration, bufferPercent);
+            }
         }
     }
 
@@ -1053,13 +1070,23 @@ public final class Player implements PlaybackListener, Listener {
     }
 
     private Disposable getProgressUpdateDisposable() {
-        return Observable.interval(PROGRESS_LOOP_INTERVAL_MILLIS, MILLISECONDS,
+        final long intervalMillis = (!screenOn && audioPlayerSelected())
+                ? BG_SCREEN_OFF_PROGRESS_INTERVAL_MILLIS
+                : PROGRESS_LOOP_INTERVAL_MILLIS;
+        return Observable.interval(intervalMillis, MILLISECONDS,
                         AndroidSchedulers.mainThread())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(ignored -> {
                     triggerProgressUpdate();
                     if (isPlaying()) {
-                        saveStreamProgressState(simpleExoPlayer.getCurrentPosition());
+                        final long nowRealtime = SystemClock.elapsedRealtime();
+                        final long minSaveInterval = screenOn
+                                ? DB_SAVE_INTERVAL_SCREEN_ON_MILLIS
+                                : DB_SAVE_INTERVAL_SCREEN_OFF_MILLIS;
+                        if (nowRealtime - lastPeriodicDbSaveRealtimeMillis >= minSaveInterval) {
+                            lastPeriodicDbSaveRealtimeMillis = nowRealtime;
+                            saveStreamProgressState(simpleExoPlayer.getCurrentPosition());
+                        }
                     }
                 }, error -> Log.e(TAG, "Progress update failure: ", error));
     }

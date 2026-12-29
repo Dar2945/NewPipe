@@ -66,13 +66,15 @@ class ComposeContentHost(private val context: Context) : ContentHost {
         ServiceList.PeerTube.instance = PeertubeInstance(url, name)
     }
 
-    override fun streamingServices(): List<StreamingServiceInfo> = NewPipe.getServices().map { service ->
-        StreamingServiceInfo(
-            serviceId = service.serviceId,
-            name = service.serviceInfo.name,
-            kioskIds = runCatching { service.kioskList.availableKiosks.toList() }.getOrDefault(emptyList())
-        )
-    }
+    override fun streamingServices(): List<StreamingServiceInfo> = NewPipe.getServices()
+        .filter { service -> service.serviceId == ServiceList.YouTube.serviceId }
+        .map { service ->
+            StreamingServiceInfo(
+                serviceId = service.serviceId,
+                name = service.serviceInfo.name,
+                kioskIds = runCatching { service.kioskList.availableKiosks.toList() }.getOrDefault(emptyList())
+            )
+        }
 
     override fun defaultKioskId(): String? = runCatching {
         NewPipe.getService(ServiceHelper.getSelectedServiceId(context)).kioskList.defaultKioskId

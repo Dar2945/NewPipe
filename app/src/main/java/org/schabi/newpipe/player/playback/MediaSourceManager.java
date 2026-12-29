@@ -129,7 +129,8 @@ public class MediaSourceManager {
                               @NonNull final PlayQueue playQueue) {
         this(listener, playQueue, 400L,
                 /*playbackNearEndGapMillis=*/TimeUnit.MILLISECONDS.convert(30, TimeUnit.SECONDS),
-                /*progressUpdateIntervalMillis*/TimeUnit.MILLISECONDS.convert(2, TimeUnit.SECONDS));
+                /*progressUpdateIntervalMillis*/TimeUnit.MILLISECONDS.convert(
+                        10, TimeUnit.SECONDS));
     }
 
     private MediaSourceManager(@NonNull final PlaybackListener listener,

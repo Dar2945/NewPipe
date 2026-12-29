@@ -433,5 +433,6 @@
     <string name="export_complete_toast">Exported</string>
     <string name="no_valid_zip_file">No valid ZIP file</string>
     <string name="could_not_import_all_files">Warning: Could not import all files.</string>
+    <string name="saved_full_playlists_title">Saved Full Playlists</string>
 
 </resources>

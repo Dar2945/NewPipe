@@ -18,6 +18,8 @@ sealed interface MainPageTab {
 
     data object Bookmarks : MainPageTab
 
+    data object SavedFullPlaylists : MainPageTab
+
     data object History : MainPageTab
 
     data object DefaultKiosk : MainPageTab

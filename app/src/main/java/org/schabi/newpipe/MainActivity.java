@@ -67,6 +67,7 @@ import org.schabi.newpipe.databinding.InstanceSpinnerLayoutBinding;
 import org.schabi.newpipe.databinding.ToolbarLayoutBinding;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
@@ -148,6 +149,9 @@ public class MainActivity extends AppCompatActivity {
 
         Localization.migrateAppLanguageSettingIfNecessary(getApplicationContext());
         ThemeHelper.setDayNightMode(this);
+        if (ServiceHelper.getSelectedServiceId(this) != ServiceList.YouTube.getServiceId()) {
+            ServiceHelper.setSelectedServiceId(this, ServiceList.YouTube.getServiceId());
+        }
         ThemeHelper.setTheme(this, ServiceHelper.getSelectedServiceId(this));
 
         // Fixes text color turning black in dark/black mode:
@@ -214,16 +218,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPostCreate(final Bundle savedInstanceState) {
         super.onPostCreate(savedInstanceState);
-
-        final App app = App.getInstance();
-
-        if (sharedPreferences.getBoolean(app.getString(R.string.update_app_key), false)
-                && sharedPreferences
-                .getBoolean(app.getString(R.string.update_check_consent_key), false)) {
-            // Start the worker which is checking all conditions
-            // and eventually searching for a new version.
-            NewVersionWorker.enqueueNewVersionCheckingWork(app, false);
-        }
+        // Background official update checks disabled on this personal fork to save battery.
     }
 
     @Override
@@ -407,7 +402,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupDrawerHeader() {
-        drawerHeaderBinding.drawerHeaderActionButton.setOnClickListener(view -> toggleServices());
+        drawerHeaderBinding.drawerArrow.setVisibility(View.GONE);
+        drawerHeaderBinding.drawerHeaderActionButton.setClickable(false);
+        drawerHeaderBinding.drawerHeaderActionButton.setFocusable(false);
 
         // If the current app name is bigger than the default "NewPipe" (7 chars),
         // let the text view grow a little more as well.
@@ -449,6 +446,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void showServices() {
         for (final StreamingService s : NewPipe.getServices()) {
+            if (s.getServiceId() != ServiceList.YouTube.getServiceId()) {
+                continue;
+            }
             final String title = s.getServiceInfo().getName();
 
             final MenuItem menuItem = drawerLayoutBinding.navigation.getMenu()

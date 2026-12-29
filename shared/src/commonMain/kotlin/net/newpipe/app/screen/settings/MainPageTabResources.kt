@@ -23,12 +23,14 @@ import newpipe.shared.generated.resources.ic_asterisk
 import newpipe.shared.generated.resources.ic_bookmark
 import newpipe.shared.generated.resources.ic_crop_portrait
 import newpipe.shared.generated.resources.ic_history
+import newpipe.shared.generated.resources.ic_playlist_play
 import newpipe.shared.generated.resources.ic_subscriptions
 import newpipe.shared.generated.resources.ic_tv
 import newpipe.shared.generated.resources.ic_whatshot
 import newpipe.shared.generated.resources.kiosk_page_summary
 import newpipe.shared.generated.resources.local
 import newpipe.shared.generated.resources.playlist_page_summary
+import newpipe.shared.generated.resources.saved_full_playlists_title
 import newpipe.shared.generated.resources.tab_bookmarks
 import newpipe.shared.generated.resources.tab_subscriptions
 import newpipe.shared.generated.resources.title_activity_history
@@ -45,6 +47,7 @@ internal fun MainPageTab.icon(defaultKioskId: String?, feedGroupIconIds: Map<Int
     MainPageTab.Subscriptions -> Res.drawable.ic_tv
     MainPageTab.Feed -> Res.drawable.ic_subscriptions
     MainPageTab.Bookmarks -> Res.drawable.ic_bookmark
+    MainPageTab.SavedFullPlaylists -> Res.drawable.ic_playlist_play
     MainPageTab.History -> Res.drawable.ic_history
     MainPageTab.DefaultKiosk -> kioskIcon(defaultKioskId)
     is MainPageTab.Kiosk -> kioskIcon(kioskId)
@@ -66,6 +69,7 @@ internal fun MainPageTab.title(services: List<StreamingServiceInfo>): String {
         MainPageTab.Subscriptions -> stringResource(Res.string.tab_subscriptions)
         MainPageTab.Feed -> stringResource(Res.string.fragment_feed_title)
         MainPageTab.Bookmarks -> stringResource(Res.string.tab_bookmarks)
+        MainPageTab.SavedFullPlaylists -> stringResource(Res.string.saved_full_playlists_title)
         MainPageTab.History -> stringResource(Res.string.title_activity_history)
         MainPageTab.DefaultKiosk -> stringResource(Res.string.default_kiosk_page_summary)
         is MainPageTab.Kiosk -> "${serviceName(serviceId)}/${kioskName(kioskId)}"

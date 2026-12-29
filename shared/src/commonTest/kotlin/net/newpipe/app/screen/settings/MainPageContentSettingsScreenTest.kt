@@ -37,6 +37,7 @@ import newpipe.shared.generated.resources.no_channel_subscribed_yet
 import newpipe.shared.generated.resources.ok
 import newpipe.shared.generated.resources.playlist_page_summary
 import newpipe.shared.generated.resources.restore_defaults
+import newpipe.shared.generated.resources.saved_full_playlists_title
 import newpipe.shared.generated.resources.tab_choose
 import newpipe.shared.generated.resources.tab_subscriptions
 import newpipe.shared.generated.resources.title_activity_history
@@ -86,6 +87,7 @@ class MainPageContentSettingsScreenTest {
                 onNodeWithContentDescription(getString(Res.string.tab_choose)).performClick()
                 listOf(
                     Res.string.blank_page_summary,
+                    Res.string.saved_full_playlists_title,
                     Res.string.title_activity_history,
                     Res.string.kiosk_page_summary,
                     Res.string.channel_page_summary,

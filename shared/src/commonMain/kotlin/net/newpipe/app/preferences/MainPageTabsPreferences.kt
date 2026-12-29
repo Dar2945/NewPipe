@@ -67,6 +67,7 @@ object MainPageTabsPreferences {
     private const val ID_DEFAULT_KIOSK = 7
     private const val ID_PLAYLIST = 8
     private const val ID_FEED_GROUP = 9
+    private const val ID_SAVED_FULL_PLAYLISTS = 10
 
     fun decodeTabs(json: Json, value: String?): List<MainPageTab>? {
         if (value.isNullOrEmpty()) {
@@ -130,6 +131,8 @@ object MainPageTabsPreferences {
             iconRes = tab.number(JSON_FEED_GROUP_ICON)?.intOrNull
         )
 
+        ID_SAVED_FULL_PLAYLISTS -> MainPageTab.SavedFullPlaylists
+
         else -> null
     }
 
@@ -142,6 +145,8 @@ object MainPageTabsPreferences {
             MainPageTab.Feed -> put(JSON_TAB_ID, ID_FEED)
 
             MainPageTab.Bookmarks -> put(JSON_TAB_ID, ID_BOOKMARKS)
+
+            MainPageTab.SavedFullPlaylists -> put(JSON_TAB_ID, ID_SAVED_FULL_PLAYLISTS)
 
             MainPageTab.History -> put(JSON_TAB_ID, ID_HISTORY)
 

@@ -16,6 +16,7 @@ enum class MainPageTabType {
     SUBSCRIPTIONS,
     FEED,
     BOOKMARKS,
+    SAVED_FULL_PLAYLISTS,
     HISTORY,
     KIOSK,
     CHANNEL,
@@ -33,6 +34,7 @@ enum class MainPageTabType {
             SUBSCRIPTIONS -> MainPageTab.Subscriptions
             FEED -> MainPageTab.Feed
             BOOKMARKS -> MainPageTab.Bookmarks
+            SAVED_FULL_PLAYLISTS -> MainPageTab.SavedFullPlaylists
             HISTORY -> MainPageTab.History
             KIOSK, CHANNEL, PLAYLIST, FEED_GROUP -> null
         }
